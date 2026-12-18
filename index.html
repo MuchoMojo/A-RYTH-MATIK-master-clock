@@ -131,7 +131,7 @@ const EXAMPLES = {"TC": {"desc": "Techno classic: 4/4 kick, clap 2+4, offbeat ha
 // A preset = { w: [7 words, bit 15 = step 1], len: [7 lengths 1..16] }. Tracks CH1..CH7.
 const TRACKS = [
   ['CH1', 'Cassa'], ['CH2', 'Rullante'], ['CH3', 'Hat'], ['CH4', 'Cassa alt.'],
-  ['CH5', 'Rullante alt.'], ['CH6', 'Hat alt.'], ['CH7', 'Rullante lungo']
+  ['CH5', 'Rullante alt.'], ['CH6', 'Hat alt.'], ['CH7', 'Hi-hat lungo']
 ];
 const BANKS = 4, PRESETS = 8, STORE_KEY = 'stitch-editor-v1';
 const blank = () => ({ w: [0x8888, 0x0808, 0x2222, 0, 0, 0, 0], len: [16,16,16,16,16,16,16] });
@@ -393,8 +393,8 @@ const VOICES = [
   t => hiss(t, 'highpass', 7500, 0.7, 0.045, 0.45),                               // CH3 hat
   t => tone(t, 'sine', 95, 50, 0.22, 0.8),                                         // CH4 cassa alt.
   t => { for (let i = 0; i < 3; i++) hiss(t + i * 0.011, 'bandpass', 1300, 1.5, i < 2 ? 0.02 : 0.16, 0.6); }, // CH5 clap
-  t => hiss(t, 'bandpass', 9500, 1.2, 0.16, 0.35),                                // CH6 hat alt. (aperto)
-  t => { hiss(t, 'bandpass', 1500, 0.6, 0.5, 0.45); tone(t, 'triangle', 170, 140, 0.15, 0.3); } // CH7 rullante lungo
+  t => hiss(t, 'bandpass', 9500, 1.4, 0.07, 0.4),                                 // CH6 hat alt.
+  t => { hiss(t, 'highpass', 6500, 0.7, 0.55, 0.32); hiss(t, 'bandpass', 10500, 1.0, 0.45, 0.2); } // CH7 hi-hat lungo (aperto)
 ];
 // Same rules as the firmware: a 16-step bar, every track loops on its own length, all tracks
 // restart together every RB bars.

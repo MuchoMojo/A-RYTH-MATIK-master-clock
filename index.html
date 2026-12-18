@@ -105,7 +105,7 @@
     <button id="mut" title="Change 1-2 steps per track toward the character of the bank (like MUT on the module)">MUT</button>
     <button id="undo" disabled>Undo</button>
   </div>
-  <p class="hint">GEN and MUT work as on the module and learn from the 8 patterns of the bank. CH4–CH6 (group B) are an alternative pattern for the same drums as CH1–CH3 (group A), picked with external switches (one per drum). The kicks never change; the snares only gain hits.</p>
+  <p class="hint">GEN and MUT work as on the module and learn from the 8 patterns of the bank. CH4–CH6 (group B) are an alternative pattern for the same drums as CH1–CH3 (group A), picked with external switches (one per drum). CH1 never changes (CH4 does); the snares only gain hits.</p>
 
   <details>
     <summary>How to patch: groups A and B with a switch module</summary>
@@ -322,7 +322,7 @@ function openDemo() {
       const l = s.trim();
       let r = 'ERR';
       let m;
-      if (l === 'V?') r = 'V=STITCH-USR3';
+      if (l === 'V?') r = 'V=STITCH-USR4';
       else if (l === 'P?') r = 'P=' + cur;
       else if (l.startsWith('P=')) { if (decode(l.slice(2))) { cur = l.slice(2); r = 'OK'; } }
       else if ((m = l.match(/^Y([0-3])([0-7])([?=])(.*)$/))) {
@@ -687,7 +687,6 @@ $('gen').onclick = () => {
   remember();
   const p = clone(banks[bank][rnd(8)]);
   for (let tr = 1; tr < 7; tr++) {
-    if (tr === 3) continue;   // the kicks (CH1, CH4) stay as in the seed
     const n = counts(tr);
     for (let s = 0; s < p.len[tr]; s++) {
       const bit = 1 << (15 - s), r = rnd(16);
@@ -701,7 +700,6 @@ $('mut').onclick = () => {
   remember();
   const p = banks[bank][preset];
   for (let tr = 1; tr < 7; tr++) {
-    if (tr === 3) continue;   // the kicks never change
     const n = counts(tr), changes = 1 + rnd(2);
     for (let c = 0; c < changes; c++) {
       for (let t = 0; t < 4; t++) {

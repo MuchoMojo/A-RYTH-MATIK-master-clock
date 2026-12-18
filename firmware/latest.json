@@ -1,6 +1,6 @@
 {
-  "version": "STITCH-USR3",
+  "version": "STITCH-USR4",
   "date": "2026-12-18",
-  "file": "stitch-rc2-userbanks-usr3.hex",
-  "notes": "CH4-CH6 are an alternative group for the same drums (external switch); fills, BLD, GEN and MUT treat both groups alike."
+  "file": "stitch-rc2-userbanks-usr4.hex",
+  "notes": "GEN and MUT can change CH4 (kick B); CH1 never changes."
 }

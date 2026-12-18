@@ -312,7 +312,7 @@ function openDemo() {
       const l = s.trim();
       let r = 'ERR';
       let m;
-      if (l === 'V?') r = 'V=STITCH-USR1';
+      if (l === 'V?') r = 'V=STITCH-USR2';
       else if (l === 'P?') r = 'P=' + cur;
       else if (l.startsWith('P=')) { if (decode(l.slice(2))) { cur = l.slice(2); r = 'OK'; } }
       else if ((m = l.match(/^Y([0-3])([0-7])([?=])(.*)$/))) {

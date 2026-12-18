@@ -1,6 +1,6 @@
 {
-  "version": "STITCH-USR1",
+  "version": "STITCH-USR2",
   "date": "2026-12-18",
-  "file": "stitch-rc2-userbanks-usr1.hex",
-  "notes": "User banks U1-U4 + GE, per-track lengths, GEN/MUT that learn from the bank, BLD 2/4/8."
+  "file": "stitch-rc2-userbanks-usr2.hex",
+  "notes": "Track length from the module: long press (1 s) on a step makes it the last step of its track."
 }

@@ -29,7 +29,7 @@
   .transport { display:flex; gap:10px; align-items:center; flex-wrap:wrap; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin-top:14px; }
   .transport input[type=number] { width:70px; }
   .transport label { color:var(--muted); font-size:13px; display:flex; gap:6px; align-items:center; }
-  #grp.playing { background:var(--accent); color:#10201e; border-color:var(--accent); }
+  .sw.b { background:var(--accent); color:#10201e; border-color:var(--accent); }
   #play.playing { background:var(--on); color:#1a1408; border-color:var(--on); }
   .row .name { cursor:pointer; user-select:none; }
   .row.muted .name { opacity:.4; text-decoration:line-through; }
@@ -84,7 +84,10 @@
     <label>BPM <input id="bpm" type="number" min="60" max="240" value="120"></label>
     <label title="Every how many bars all tracks restart together, like RB in the secret menu">RB
       <select id="rb"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>16</option><option>32</option></select></label>
-    <button id="grp" title="Like your A-182 switch: which group goes to the drums (CH7 always plays)">Group A (CH1–3)</button>
+    <span class="status" title="Like three switches (e.g. Doepfer A-180): for each drum, A or B goes out. CH7 always plays.">Switch</span>
+    <button class="sw" data-i="0">Kick A</button>
+    <button class="sw" data-i="1">Snare A</button>
+    <button class="sw" data-i="2">Hi-hat A</button>
     <span class="status">Example sounds made in the browser. Click a track name to mute it.</span>
   </div>
 
@@ -102,7 +105,7 @@
     <button id="mut" title="Change 1-2 steps per track toward the character of the bank (like MUT on the module)">MUT</button>
     <button id="undo" disabled>Undo</button>
   </div>
-  <p class="hint">GEN and MUT work as on the module and learn from the 8 patterns of the bank. CH4–CH6 (group B) are an alternative pattern for the same drums as CH1–CH3 (group A), picked with an external switch. The kicks never change; the snares only gain hits.</p>
+  <p class="hint">GEN and MUT work as on the module and learn from the 8 patterns of the bank. CH4–CH6 (group B) are an alternative pattern for the same drums as CH1–CH3 (group A), picked with external switches (one per drum). The kicks never change; the snares only gain hits.</p>
 
   <section>
     <h2>Banks on the module</h2>
@@ -438,8 +441,8 @@ function scheduleStep(t) {
     pos[tr] = c; now.push(c);
     if (p.w[tr] & (1 << (15 - c))) hits |= 1 << tr;
   }
-  // Like the A-182 switch: group A (CH1-3) or group B (CH4-6) goes to the drums; CH7 always.
-  const grp = groupB ? [3, 4, 5, 6] : [0, 1, 2, 6];
+  // Three independent switches (like an A-180 each): CH1 or CH4, CH2 or CH5, CH3 or CH6; CH7 always.
+  const grp = [useB[0] ? 3 : 0, useB[1] ? 4 : 1, useB[2] ? 5 : 2, 6];
   for (const tr of grp) if (!muted[tr] && (hits & (1 << tr))) VOICES[[0, 1, 2, 0, 1, 2, 6][tr]](t);   // group B uses the same drums
   visQ.push({ t, now });
 }
@@ -474,8 +477,12 @@ function togglePlay() {
   requestAnimationFrame(draw);
 }
 $('play').onclick = togglePlay;
-let groupB = false;
-$('grp').onclick = () => { groupB = !groupB; $('grp').textContent = groupB ? 'Group B (CH4–6)' : 'Group A (CH1–3)'; $('grp').classList.toggle('playing', groupB); };
+const useB = [false, false, false];
+document.querySelectorAll('.sw').forEach(b => b.onclick = () => {
+  const i = +b.dataset.i; useB[i] = !useB[i];
+  b.textContent = ['Kick', 'Snare', 'Hi-hat'][i] + (useB[i] ? ' B' : ' A');
+  b.classList.toggle('b', useB[i]);
+});
 document.addEventListener('keydown', e => {
   if (e.code === 'Space' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); togglePlay(); }
 });

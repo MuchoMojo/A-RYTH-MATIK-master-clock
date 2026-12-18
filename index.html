@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stitch · Editor dei banchi</title>
+<style>
+  :root {
+    --bg:#16181c; --panel:#20232a; --line:#30343d; --text:#e8e6e1; --muted:#9a9ca3;
+    --on:#f2b33d; --off:#2b2f37; --dim:#1b1d22; --accent:#5fb3a8; --warn:#e07a5f;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  header { display:flex; align-items:center; gap:16px; flex-wrap:wrap; padding:16px 24px; border-bottom:1px solid var(--line); }
+  h1 { font-size:18px; margin:0; font-weight:600; letter-spacing:.02em; }
+  h1 span { color:var(--muted); font-weight:400; }
+  main { max-width:980px; margin:0 auto; padding:20px 24px 60px; }
+  button, select, input { font:inherit; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:6px 12px; }
+  button { cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--accent); }
+  button:disabled { opacity:.45; cursor:default; }
+  button.primary { background:var(--accent); color:#10201e; border-color:var(--accent); font-weight:600; }
+  .status { color:var(--muted); font-size:14px; }
+  .status.ok { color:var(--accent); }
+  .status.err { color:var(--warn); }
+  .spacer { flex:1; }
+  .notice { background:#3a2a22; border:1px solid var(--warn); border-radius:8px; padding:12px 16px; margin-bottom:16px; display:none; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:10px 0; }
+  .tabs .label { color:var(--muted); width:80px; font-size:13px; text-transform:uppercase; letter-spacing:.06em; }
+  .tab { min-width:44px; }
+  .tab.active { background:var(--on); color:#1a1408; border-color:var(--on); font-weight:600; }
+  .grid { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; margin:14px 0; overflow-x:auto; }
+  .row { display:grid; grid-template-columns:170px 64px repeat(16, minmax(26px, 1fr)); gap:4px; align-items:center; margin:3px 0; min-width:720px; }
+  .row .name { font-size:14px; white-space:nowrap; }
+  .row .name small { color:var(--muted); }
+  .row select { padding:3px 4px; font-size:13px; }
+  .step { height:30px; border-radius:4px; background:var(--off); border:1px solid transparent; cursor:pointer; padding:0; }
+  .step.beat { border-color:#3c414c; }
+  .step.on { background:var(--on); }
+  .step.out { background:var(--dim); cursor:default; border-color:transparent; }
+  .step.out.on { background:#4a3c22; }
+  .nums { color:var(--muted); font-size:11px; text-align:center; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:8px 0; }
+  .actions .label { color:var(--muted); font-size:13px; margin-right:4px; }
+  section { margin-top:22px; }
+  h2 { font-size:14px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); font-weight:600; margin:0 0 6px; }
+  p.hint { color:var(--muted); font-size:13px; margin:4px 0 0; }
+  details { margin-top:24px; }
+  pre#log { background:#0f1013; border:1px solid var(--line); border-radius:8px; padding:10px; height:160px; overflow:auto; font-size:12px; color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Stitch <span>· editor dei banchi</span></h1>
+  <div class="spacer"></div>
+  <span id="status" class="status">Non collegato</span>
+  <button id="connect" class="primary">Collega il modulo</button>
+</header>
+<main>
+  <div id="noserial" class="notice">Questo browser non può collegarsi al modulo via USB. Usa <b>Chrome</b> o <b>Edge</b> (anche Firefox recente). Puoi comunque modificare i banchi e salvarli su file.</div>
+
+  <div class="tabs" id="bankTabs"><span class="label">Banco</span></div>
+  <div class="tabs" id="presetTabs"><span class="label">Memoria</span></div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="actions">
+    <span class="label">Memoria</span>
+    <button id="listen" disabled title="Manda questa memoria al modulo come pattern corrente (in MANUAL resta finché non la cambi)">Ascolta sul modulo</button>
+    <button id="grab" disabled title="Copia qui il pattern che il modulo sta suonando">Prendi dal modulo</button>
+    <button id="copy">Copia</button>
+    <button id="paste" disabled>Incolla</button>
+    <button id="clear">Svuota</button>
+  </div>
+
+  <section>
+    <h2>Banco sul modulo</h2>
+    <div class="actions">
+      <button id="readBank" disabled>Leggi il banco dal modulo</button>
+      <button id="writeBank" disabled>Scrivi il banco nel modulo</button>
+      <button id="readAll" disabled>Leggi tutti i banchi</button>
+      <button id="writeAll" disabled>Scrivi tutti i banchi</button>
+    </div>
+    <p class="hint">Per scrivere, ferma il modulo (RUN OFF o clock esterno fermo). Le memorie restano salvate anche da spento.</p>
+  </section>
+
+  <section>
+    <h2>Esempi e file</h2>
+    <div class="actions">
+      <select id="example"></select>
+      <button id="loadExample">Metti l'esempio nel banco</button>
+      <span class="spacer"></span>
+      <button id="save">Salva su file</button>
+      <button id="open">Apri file</button>
+      <input id="file" type="file" accept=".json,application/json" hidden>
+    </div>
+    <p class="hint">Gli esempi sono i vecchi stili del firmware. Il lavoro resta salvato anche in questo browser.</p>
+  </section>
+
+  <details>
+    <summary>Registro della comunicazione</summary>
+    <pre id="log"></pre>
+  </details>
+</main>
+
+<script>
+const EXAMPLES = {"TC": {"desc": "Techno classic: 4/4 kick, clap 2+4, offbeat hat", "presets": [[34952, 2056, 8738, 0, 0, 0, 0], [34952, 2056, 8738, 0, 0, 0, 1], [34952, 2056, 8224, 0, 0, 514, 0], [34952, 2056, 8738, 4, 0, 0, 256], [34952, 2056, 17476, 0, 0, 0, 0], [34952, 2056, 8738, 0, 0, 16448, 4112], [34952, 2056, 8736, 0, 0, 1, 0], [34952, 2056, 8738, 16, 0, 0, 257]]}, "DB": {"desc": "Dub techno: sparse, kick drops, long stabs on CH7", "presets": [[34952, 2056, 8738, 0, 0, 0, 8224], [34952, 2056, 8224, 0, 0, 0, 1028], [34944, 2048, 8704, 0, 0, 0, 0], [34952, 2056, 8738, 0, 0, 0, 4112], [34952, 8, 8738, 0, 0, 256, 0], [34952, 2056, 514, 1, 0, 0, 8192], [34944, 2048, 8704, 0, 0, 0, 512], [34952, 2056, 8738, 0, 0, 16640, 257]]}, "HS": {"desc": "House: 4/4 kick, clap 2+4, 8th hats", "presets": [[34952, 2056, 43690, 0, 0, 0, 0], [34952, 2056, 43690, 0, 0, 4112, 0], [34952, 2056, 8738, 0, 0, 16448, 0], [34952, 2056, 43690, 2, 0, 0, 256], [34952, 2056, 8224, 0, 0, 514, 0], [34952, 2056, 43690, 0, 0, 0, 4112], [34952, 2056, 8738, 0, 0, 16644, 0], [34952, 2056, 43690, 16, 0, 257, 0]]}, "HF": {"desc": "Half-time: sparse kick, snare on 9", "presets": [[32768, 128, 8738, 0, 0, 0, 0], [32800, 128, 8738, 0, 0, 0, 0], [32800, 128, 8738, 0, 0, 0, 1], [33280, 128, 8738, 0, 0, 0, 0], [32768, 128, 8224, 0, 0, 514, 0], [32804, 128, 8738, 0, 0, 0, 0], [40960, 128, 8738, 0, 0, 0, 1028], [32768, 128, 8738, 32, 0, 0, 1028]]}, "TN": {"desc": "Techno, sparse hats on the off-grid", "presets": [[34952, 2056, 8224, 0, 0, 0, 0], [34952, 2056, 16448, 0, 0, 8224, 0], [34952, 2056, 4112, 0, 0, 0, 0], [34952, 2056, 8224, 2, 0, 0, 0], [34952, 2056, 1028, 0, 0, 0, 256], [34952, 2056, 8704, 0, 0, 34, 0], [34952, 2056, 16448, 1, 0, 0, 0], [34952, 2056, 8224, 0, 0, 0, 257]]}, "HC": {"desc": "Hat-driven: 16th-position hats, 4/4 kick, clap 2+4", "presets": [[34952, 2056, 17476, 0, 0, 0, 0], [34952, 2056, 4369, 0, 0, 0, 0], [34952, 2056, 17476, 0, 0, 4352, 0], [34952, 2056, 4369, 4, 0, 0, 0], [34952, 2056, 20560, 0, 0, 0, 0], [34952, 2056, 17476, 0, 0, 0, 4112], [34952, 2056, 4369, 0, 0, 16448, 0], [34952, 2056, 20560, 16, 0, 0, 257]]}, "MN": {"desc": "Minimal: 4/4 kick, rim clicks, 3-against-4 hats", "presets": [[34952, 8, 9362, 0, 0, 0, 0], [34952, 2048, 9362, 0, 0, 0, 0], [34952, 2056, 18724, 0, 0, 0, 0], [34952, 256, 9362, 0, 0, 0, 2], [34960, 8, 18724, 0, 0, 0, 0], [34952, 1028, 9362, 2, 0, 0, 0], [34952, 0, 18724, 0, 0, 0, 257], [34952, 2048, 9362, 0, 0, 256, 0]]}, "TK": {"desc": "Techno rolling: classic skeleton + sparse offbeat rumble on CH4", "presets": [[34952, 2056, 8738, 514, 0, 0, 0], [34952, 2056, 8738, 8224, 0, 0, 0], [34952, 2056, 8738, 514, 0, 4112, 0], [34952, 2056, 8738, 8704, 0, 0, 0], [34952, 2056, 8224, 514, 0, 0, 256], [34952, 2056, 8738, 8224, 0, 16448, 0], [34952, 2056, 8738, 514, 0, 0, 1], [34952, 2056, 8738, 34, 0, 0, 0]]}};
+
+// ---------- data ----------
+// A preset = { w: [7 words, bit 15 = step 1], len: [7 lengths 1..16] }. Tracks CH1..CH7.
+const TRACKS = [
+  ['CH1', 'Cassa'], ['CH2', 'Rullante'], ['CH3', 'Hat'], ['CH4', 'Cassa alt.'],
+  ['CH5', 'Rullante alt.'], ['CH6', 'Hat alt.'], ['CH7', 'Rullante lungo']
+];
+const BANKS = 4, PRESETS = 8, STORE_KEY = 'stitch-editor-v1';
+const blank = () => ({ w: [0x8888, 0x0808, 0x2222, 0, 0, 0, 0], len: [16,16,16,16,16,16,16] });
+const clone = p => ({ w: p.w.slice(), len: p.len.slice() });
+
+let banks = load() || Array.from({ length: BANKS }, () => Array.from({ length: PRESETS }, blank));
+let bank = 0, preset = 0, clip = null;
+
+function valid(b) {
+  return Array.isArray(b) && b.length === BANKS && b.every(bk => Array.isArray(bk) && bk.length === PRESETS &&
+    bk.every(p => p && Array.isArray(p.w) && p.w.length === 7 && Array.isArray(p.len) && p.len.length === 7 &&
+      p.w.every(x => Number.isInteger(x) && x >= 0 && x <= 0xFFFF) &&
+      p.len.every(x => Number.isInteger(x) && x >= 1 && x <= 16)));
+}
+function load() { try { const b = JSON.parse(localStorage.getItem(STORE_KEY)); return valid(b) ? b : null; } catch (e) { return null; } }
+function store() { try { localStorage.setItem(STORE_KEY, JSON.stringify(banks)); } catch (e) {} }
+
+// Serial text: "h1,...,h7,LLLLLLL" (L = length - 1, one hex digit per track)
+function encode(p) {
+  return p.w.map(x => x.toString(16).toUpperCase().padStart(4, '0')).join(',') + ',' +
+         p.len.map(l => (l - 1).toString(16).toUpperCase()).join('');
+}
+function decode(s) {
+  const f = s.split(',');
+  if (f.length !== 8 || f[7].length !== 7) return null;
+  const w = f.slice(0, 7).map(x => parseInt(x, 16));
+  const len = [...f[7]].map(c => parseInt(c, 16) + 1);
+  if (w.some(isNaN) || len.some(isNaN)) return null;
+  return { w, len };
+}
+
+// ---------- UI ----------
+const $ = id => document.getElementById(id);
+function tabs(el, n, label, cur, pick) {
+  el.querySelectorAll('.tab').forEach(t => t.remove());
+  for (let i = 0; i < n; i++) {
+    const t = document.createElement('button');
+    t.className = 'tab' + (i === cur ? ' active' : '');
+    t.textContent = label(i);
+    t.onclick = () => pick(i);
+    el.appendChild(t);
+  }
+}
+function render() {
+  tabs($('bankTabs'), BANKS, i => 'U' + (i + 1), bank, i => { bank = i; render(); });
+  tabs($('presetTabs'), PRESETS, i => String(i + 1), preset, i => { preset = i; render(); });
+  const p = banks[bank][preset], g = $('grid');
+  g.innerHTML = '';
+  const head = document.createElement('div');
+  head.className = 'row';
+  head.innerHTML = '<span></span><span class="nums">passi</span>' +
+    Array.from({ length: 16 }, (_, i) => `<span class="nums">${i + 1}</span>`).join('');
+  g.appendChild(head);
+  TRACKS.forEach(([ch, name], t) => {
+    const r = document.createElement('div');
+    r.className = 'row';
+    const nm = document.createElement('span');
+    nm.className = 'name';
+    nm.innerHTML = `${ch} <small>${name}</small>`;
+    r.appendChild(nm);
+    const sel = document.createElement('select');
+    sel.title = 'Lunghezza della traccia';
+    for (let l = 1; l <= 16; l++) sel.add(new Option(l, l, false, l === p.len[t]));
+    sel.onchange = () => { p.len[t] = +sel.value; store(); render(); };
+    r.appendChild(sel);
+    for (let s = 0; s < 16; s++) {
+      const b = document.createElement('button');
+      const bit = 1 << (15 - s), on = (p.w[t] & bit) !== 0, out = s >= p.len[t];
+      b.className = 'step' + (s % 4 === 0 ? ' beat' : '') + (on ? ' on' : '') + (out ? ' out' : '');
+      b.title = `${ch} passo ${s + 1}`;
+      if (!out) b.onclick = () => { p.w[t] ^= bit; store(); render(); };
+      r.appendChild(b);
+    }
+    g.appendChild(r);
+  });
+  $('paste').disabled = !clip;
+}
+
+// ---------- serial ----------
+let link = null;          // { send(line), close() }
+let waiters = [];         // pending replies, one line each
+let chain = Promise.resolve();
+let rxBuf = '';
+
+function log(s) { const l = $('log'); l.textContent += s + '\n'; l.scrollTop = l.scrollHeight; }
+function setStatus(text, cls) { const s = $('status'); s.textContent = text; s.className = 'status ' + (cls || ''); }
+function onData(text) {
+  rxBuf += text;
+  let i;
+  while ((i = rxBuf.indexOf('\n')) >= 0) {
+    const line = rxBuf.slice(0, i).replace(/\r/g, '').trim();
+    rxBuf = rxBuf.slice(i + 1);
+    if (!line) continue;
+    log('← ' + line);
+    const w = waiters.shift();
+    if (w) { clearTimeout(w.timer); w.resolve(line); }
+  }
+}
+// One command at a time; resolves with the reply line.
+function cmd(line, timeout = 1500) {
+  const run = () => new Promise((resolve, reject) => {
+    if (!link) return reject(new Error('non collegato'));
+    const w = { resolve, timer: setTimeout(() => { waiters = waiters.filter(x => x !== w); reject(new Error('nessuna risposta')); }, timeout) };
+    waiters.push(w);
+    log('→ ' + line);
+    link.send(line + '\n');
+  });
+  const p = chain.then(run, run);
+  chain = p.catch(() => {});
+  return p;
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function openReal() {
+  const port = await navigator.serial.requestPort();
+  await port.open({ baudRate: 115200 });
+  const writer = port.writable.getWriter();
+  const reader = port.readable.getReader();
+  const dec = new TextDecoder();
+  let closed = false;
+  (async () => {
+    try {
+      for (;;) { const { value, done } = await reader.read(); if (done) break; onData(dec.decode(value, { stream: true })); }
+    } catch (e) {}
+    if (!closed) disconnected('Collegamento interrotto');
+  })();
+  // Restart the module: the serial window is open for 8 seconds after a start.
+  try {
+    await port.setSignals({ dataTerminalReady: false, requestToSend: false });
+    await sleep(120);
+    await port.setSignals({ dataTerminalReady: true, requestToSend: true });
+  } catch (e) {}
+  return {
+    send: s => writer.write(new TextEncoder().encode(s)),
+    close: async () => { closed = true; try { await reader.cancel(); } catch (e) {} reader.releaseLock(); writer.releaseLock(); await port.close(); }
+  };
+}
+
+// Demo module (page opened with ?demo): answers like the firmware, no hardware needed.
+function openDemo() {
+  const mem = Array.from({ length: BANKS * PRESETS }, () => encode(blank()));
+  let cur = encode(blank());
+  return {
+    send: s => {
+      const l = s.trim();
+      let r = 'ERR';
+      let m;
+      if (l === 'V?') r = 'V=STITCH-USR1';
+      else if (l === 'P?') r = 'P=' + cur;
+      else if (l.startsWith('P=')) { if (decode(l.slice(2))) { cur = l.slice(2); r = 'OK'; } }
+      else if ((m = l.match(/^Y([0-3])([0-7])([?=])(.*)$/))) {
+        const i = +m[1] * PRESETS + +m[2];
+        if (m[3] === '?') r = `Y${m[1]}${m[2]}=` + mem[i];
+        else if (decode(m[4])) { mem[i] = m[4]; r = 'OK'; }
+      }
+      setTimeout(() => onData(r + '\r\n'), 5);
+    },
+    close: async () => {}
+  };
+}
+
+async function connect() {
+  if (link) { await link.close(); disconnected('Scollegato'); return; }
+  try {
+    const demo = new URLSearchParams(location.search).has('demo');
+    link = demo ? openDemo() : await openReal();
+    setStatus('Collegamento in corso…');
+    await sleep(demo ? 0 : 1800);   // the module restarts
+    let ok = false;
+    for (let i = 0; i < 12 && !ok; i++) {
+      try { ok = (await cmd('V?', 500)).startsWith('V=STITCH-USR'); } catch (e) {}
+    }
+    if (!ok) {
+      await link.close(); link = null;
+      setStatus('Il modulo non risponde', 'err');
+      alert('Il modulo non risponde.\n\nControlla che abbia il firmware con le memorie utente, poi premi di nuovo "Collega il modulo". Il modulo accetta il collegamento solo nei primi 8 secondi dopo l\'avvio: se serve, spegnilo e riaccendilo e collega subito.');
+      return;
+    }
+    setStatus(demo ? 'Collegato (modulo simulato)' : 'Collegato', 'ok');
+    $('connect').textContent = 'Scollega';
+    setButtons(true);
+  } catch (e) {
+    link = null;
+    if (e && e.name !== 'NotFoundError') { setStatus('Errore: ' + e.message, 'err'); log('! ' + e.message); }
+  }
+}
+function disconnected(msg) {
+  link = null; waiters = []; rxBuf = '';
+  setStatus(msg); $('connect').textContent = 'Collega il modulo';
+  setButtons(false);
+}
+function setButtons(on) {
+  ['listen', 'grab', 'readBank', 'writeBank', 'readAll', 'writeAll'].forEach(id => $(id).disabled = !on);
+}
+
+async function readBank(b) {
+  for (let i = 0; i < PRESETS; i++) {
+    const r = await cmd(`Y${b}${i}?`);
+    const p = r.startsWith(`Y${b}${i}=`) ? decode(r.slice(4)) : null;
+    if (!p) throw new Error(`risposta inattesa per U${b + 1} memoria ${i + 1}`);
+    banks[b][i] = p;
+  }
+}
+async function writeBank(b) {
+  for (let i = 0; i < PRESETS; i++) {
+    const r = await cmd(`Y${b}${i}=` + encode(banks[b][i]), 3000);
+    if (r === 'STOP FIRST') throw new Error('il modulo sta suonando: fermalo (RUN OFF) e riprova');
+    if (r !== 'OK') throw new Error(`scrittura non riuscita per U${b + 1} memoria ${i + 1}`);
+  }
+}
+async function busy(label, fn) {
+  setButtons(false);
+  setStatus(label + '…');
+  try { await fn(); setStatus('Fatto: ' + label, 'ok'); }
+  catch (e) { setStatus('Errore', 'err'); alert('Non riuscito: ' + e.message); }
+  finally { if (link) setButtons(true); store(); render(); }
+}
+
+// ---------- buttons ----------
+$('connect').onclick = connect;
+$('listen').onclick = () => busy('Invio al modulo', async () => {
+  if ((await cmd('P=' + encode(banks[bank][preset]), 3000)) !== 'OK') throw new Error('il modulo non ha accettato il pattern');
+});
+$('grab').onclick = () => busy('Lettura dal modulo', async () => {
+  const r = await cmd('P?');
+  const p = r.startsWith('P=') ? decode(r.slice(2)) : null;
+  if (!p) throw new Error('risposta inattesa');
+  banks[bank][preset] = p;
+});
+$('readBank').onclick = () => busy('Lettura del banco U' + (bank + 1), () => readBank(bank));
+$('writeBank').onclick = () => busy('Scrittura del banco U' + (bank + 1), () => writeBank(bank));
+$('readAll').onclick = () => busy('Lettura di tutti i banchi', async () => { for (let b = 0; b < BANKS; b++) await readBank(b); });
+$('writeAll').onclick = () => busy('Scrittura di tutti i banchi', async () => { for (let b = 0; b < BANKS; b++) await writeBank(b); });
+$('copy').onclick = () => { clip = clone(banks[bank][preset]); render(); };
+$('paste').onclick = () => { if (clip) { banks[bank][preset] = clone(clip); store(); render(); } };
+$('clear').onclick = () => { banks[bank][preset] = { w: [0,0,0,0,0,0,0], len: [16,16,16,16,16,16,16] }; store(); render(); };
+
+for (const [k, v] of Object.entries(EXAMPLES)) $('example').add(new Option(`${k} · ${v.desc}`, k));
+$('loadExample').onclick = () => {
+  const ex = EXAMPLES[$('example').value];
+  if (!confirm(`Sostituire le 8 memorie del banco U${bank + 1} con l'esempio ${$('example').value}?`)) return;
+  banks[bank] = ex.presets.map(w => ({ w: w.slice(), len: [16,16,16,16,16,16,16] }));
+  store(); render();
+};
+$('save').onclick = () => {
+  const blob = new Blob([JSON.stringify({ format: 'stitch-banks-1', banks }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'stitch-banchi.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('open').onclick = () => $('file').click();
+$('file').onchange = async () => {
+  const f = $('file').files[0];
+  if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d || !valid(d.banks)) throw new Error();
+    banks = d.banks; store(); render();
+  } catch (e) { alert('Questo file non contiene banchi di Stitch.'); }
+  $('file').value = '';
+};
+
+if (!('serial' in navigator) && !new URLSearchParams(location.search).has('demo')) {
+  $('noserial').style.display = 'block';
+  $('connect').disabled = true;
+}
+render();
+</script>
+</body>
+</html>

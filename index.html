@@ -92,7 +92,12 @@
     <button id="copy">Copia</button>
     <button id="paste" disabled>Incolla</button>
     <button id="clear">Svuota</button>
+    <span class="label" style="margin-left:12px">Variazioni</span>
+    <button id="gen" title="Nuova memoria ispirata agli 8 pattern del banco (come GEN sul modulo)">GEN</button>
+    <button id="mut" title="Cambia 1-2 step per traccia verso il carattere del banco (come MUT sul modulo)">MUT</button>
+    <button id="undo" disabled>Annulla</button>
   </div>
+  <p class="hint">GEN e MUT funzionano come sul modulo e imparano dalle 8 memorie del banco. CH1 non cambia mai; CH4 evita gli step di CH1 e CH5 quelli di CH2.</p>
 
   <section>
     <h2>Banco sul modulo</h2>
@@ -461,6 +466,50 @@ $('readBank').onclick = () => busy('Lettura del banco U' + (bank + 1), () => rea
 $('writeBank').onclick = () => busy('Scrittura del banco U' + (bank + 1), () => writeBank(bank));
 $('readAll').onclick = () => busy('Lettura di tutti i banchi', async () => { for (let b = 0; b < BANKS; b++) await readBank(b); });
 $('writeAll').onclick = () => busy('Scrittura di tutti i banchi', async () => { for (let b = 0; b < BANKS; b++) await writeBank(b); });
+// ---------- GEN / MUT, same rules as the firmware ----------
+const rnd = n => Math.floor(Math.random() * n);
+let undoStack = [];
+function remember() { undoStack.push({ b: bank, i: preset, p: clone(banks[bank][preset]) }); if (undoStack.length > 30) undoStack.shift(); $('undo').disabled = false; }
+// How many of the bank's 8 memories use each step of a track (0..8).
+function counts(tr) { return Array.from({ length: 16 }, (_, s) => banks[bank].filter(q => q.w[tr] & (1 << (15 - s))).length); }
+function roleRules(p) { p.w[3] &= ~p.w[0] & 0xFFFF; p.w[4] &= ~p.w[1] & 0xFFFF; }
+$('gen').onclick = () => {
+  remember();
+  const p = clone(banks[bank][rnd(8)]);
+  for (let tr = 1; tr < 7; tr++) {
+    const n = counts(tr);
+    for (let s = 0; s < p.len[tr]; s++) {
+      const bit = 1 << (15 - s), r = rnd(16);
+      if (p.w[tr] & bit) { if (r >= n[s] + 8) p.w[tr] &= ~bit; }
+      else if (r < n[s]) p.w[tr] |= bit;
+    }
+  }
+  roleRules(p);
+  banks[bank][preset] = p; store(); render();
+};
+$('mut').onclick = () => {
+  remember();
+  const p = banks[bank][preset];
+  for (let tr = 1; tr < 7; tr++) {
+    const n = counts(tr), changes = 1 + rnd(2);
+    for (let c = 0; c < changes; c++) {
+      for (let t = 0; t < 4; t++) {
+        const s = rnd(p.len[tr]);
+        if (n[s] === 0 || n[s] === 8) continue;
+        const bit = 1 << (15 - s), r = rnd(8);
+        if (p.w[tr] & bit) { if (tr !== 1 && r >= n[s]) p.w[tr] &= ~bit; }
+        else if (r < n[s]) p.w[tr] |= bit;
+        break;
+      }
+    }
+  }
+  roleRules(p); store(); render();
+};
+$('undo').onclick = () => {
+  const u = undoStack.pop();
+  if (u) { banks[u.b][u.i] = u.p; bank = u.b; preset = u.i; store(); render(); }
+  $('undo').disabled = !undoStack.length;
+};
 $('copy').onclick = () => { clip = clone(banks[bank][preset]); render(); };
 $('paste').onclick = () => { if (clip) { banks[bank][preset] = clone(clip); store(); render(); } };
 $('clear').onclick = () => { banks[bank][preset] = { w: [0,0,0,0,0,0,0], len: [16,16,16,16,16,16,16] }; store(); render(); };

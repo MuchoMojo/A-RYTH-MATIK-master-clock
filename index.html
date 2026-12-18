@@ -105,7 +105,7 @@
     <button id="mut" title="Change 1-2 steps per track toward the character of the bank (like MUT on the module)">MUT</button>
     <button id="undo" disabled>Undo</button>
   </div>
-  <p class="hint">GEN and MUT work as on the module and learn from the 8 patterns of the bank. CH4–CH6 (group B) are an alternative pattern for the same drums as CH1–CH3 (group A), picked with external switches (one per drum). CH1 never changes (CH4 does); the snares only gain hits.</p>
+  <p class="hint">GEN and MUT work as on the module and learn from the 8 patterns of the bank. CH4–CH6 (group B) are an alternative pattern for the same drums as CH1–CH3 (group A), picked with external switches (one per drum). CH1 never changes; every other track can gain or lose hits.</p>
 
   <details>
     <summary>How to patch: groups A and B with a switch module</summary>
@@ -322,7 +322,7 @@ function openDemo() {
       const l = s.trim();
       let r = 'ERR';
       let m;
-      if (l === 'V?') r = 'V=STITCH-USR4';
+      if (l === 'V?') r = 'V=STITCH-USR5';
       else if (l === 'P?') r = 'P=' + cur;
       else if (l.startsWith('P=')) { if (decode(l.slice(2))) { cur = l.slice(2); r = 'OK'; } }
       else if ((m = l.match(/^Y([0-3])([0-7])([?=])(.*)$/))) {
@@ -706,7 +706,7 @@ $('mut').onclick = () => {
         const s = rnd(p.len[tr]);
         if (n[s] === 0 || n[s] === 8) continue;
         const bit = 1 << (15 - s), r = rnd(8);
-        if (p.w[tr] & bit) { if (tr !== 1 && tr !== 4 && r >= n[s]) p.w[tr] &= ~bit; }  // snares only gain hits
+        if (p.w[tr] & bit) { if (r >= n[s]) p.w[tr] &= ~bit; }
         else if (r < n[s]) p.w[tr] |= bit;
         break;
       }

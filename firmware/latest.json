@@ -1,6 +1,6 @@
 {
-  "version": "STITCH-USR4",
+  "version": "STITCH-USR5",
   "date": "2026-12-18",
-  "file": "stitch-rc2-userbanks-usr4.hex",
-  "notes": "GEN and MUT can change CH4 (kick B); CH1 never changes."
+  "file": "stitch-rc2-userbanks-usr5.hex",
+  "notes": "MUT can also remove snare hits; CH1 is the only track GEN and MUT never change."
 }

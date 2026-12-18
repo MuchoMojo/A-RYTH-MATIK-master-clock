@@ -21,6 +21,18 @@
   button:disabled { opacity:.45; cursor:default; }
   button.primary { background:var(--accent); color:#10201e; border-color:var(--accent); font-weight:600; }
   .status { color:var(--muted); font-size:14px; }
+  .badge { display:inline-flex; align-items:center; gap:8px; padding:5px 12px; border-radius:999px; border:1px solid var(--line); font-size:14px; }
+  .badge .dot { width:10px; height:10px; border-radius:50%; background:#5a5e66; }
+  .badge.on { border-color:var(--accent); color:var(--accent); }
+  .badge.on .dot { background:var(--accent); box-shadow:0 0 8px var(--accent); }
+  .badge.wait .dot { background:var(--on); }
+  .transport { display:flex; gap:10px; align-items:center; flex-wrap:wrap; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin-top:14px; }
+  .transport input[type=number] { width:70px; }
+  .transport label { color:var(--muted); font-size:13px; display:flex; gap:6px; align-items:center; }
+  #play.playing { background:var(--on); color:#1a1408; border-color:var(--on); }
+  .row .name { cursor:pointer; user-select:none; }
+  .row.muted .name { opacity:.4; text-decoration:line-through; }
+  .step.play { outline:2px solid #fff; outline-offset:-2px; }
   .status.ok { color:var(--accent); }
   .status.err { color:var(--warn); }
   .spacer { flex:1; }
@@ -53,14 +65,23 @@
 <header>
   <h1>Stitch <span>· editor dei banchi</span></h1>
   <div class="spacer"></div>
-  <span id="status" class="status">Non collegato</span>
+  <span id="badge" class="badge"><span class="dot"></span><span id="badgeText">Modulo non collegato</span></span>
+  <span id="status" class="status"></span>
   <button id="connect" class="primary">Collega il modulo</button>
 </header>
 <main>
-  <div id="noserial" class="notice">Questo browser non può collegarsi al modulo via USB. Usa <b>Chrome</b> o <b>Edge</b> (anche Firefox recente). Puoi comunque modificare i banchi e salvarli su file.</div>
+  <div id="noserial" class="notice">Questo browser non può collegarsi al modulo via USB. Usa <b>Chrome</b> o <b>Edge</b> (anche Firefox recente). Puoi comunque modificare i banchi, ascoltarli qui e salvarli su file.</div>
 
   <div class="tabs" id="bankTabs"><span class="label">Banco</span></div>
   <div class="tabs" id="presetTabs"><span class="label">Memoria</span></div>
+
+  <div class="transport">
+    <button id="play" title="Ascolta la memoria scelta con i suoni del browser (barra spaziatrice)">▶ Ascolta qui</button>
+    <label>BPM <input id="bpm" type="number" min="60" max="240" value="120"></label>
+    <label title="Ogni quante battute tutte le tracce ripartono insieme, come RB nel menu segreto">RB
+      <select id="rb"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>16</option><option>32</option></select></label>
+    <span class="status">Suoni di esempio generati nel browser. Clicca il nome di una traccia per silenziarla.</span>
+  </div>
 
   <div class="grid" id="grid"></div>
 
@@ -159,6 +180,7 @@ function render() {
   tabs($('presetTabs'), PRESETS, i => String(i + 1), preset, i => { preset = i; render(); });
   const p = banks[bank][preset], g = $('grid');
   g.innerHTML = '';
+  cells = [];
   const head = document.createElement('div');
   head.className = 'row';
   head.innerHTML = '<span></span><span class="nums">passi</span>' +
@@ -166,10 +188,13 @@ function render() {
   g.appendChild(head);
   TRACKS.forEach(([ch, name], t) => {
     const r = document.createElement('div');
-    r.className = 'row';
+    r.className = 'row' + (muted[t] ? ' muted' : '');
     const nm = document.createElement('span');
     nm.className = 'name';
+    nm.title = 'Clicca per silenziare o riattivare nell\'ascolto';
+    nm.onclick = () => { muted[t] = !muted[t]; render(); };
     nm.innerHTML = `${ch} <small>${name}</small>`;
+    cells[t] = [];
     r.appendChild(nm);
     const sel = document.createElement('select');
     sel.title = 'Lunghezza della traccia';
@@ -182,12 +207,16 @@ function render() {
       b.className = 'step' + (s % 4 === 0 ? ' beat' : '') + (on ? ' on' : '') + (out ? ' out' : '');
       b.title = `${ch} passo ${s + 1}`;
       if (!out) b.onclick = () => { p.w[t] ^= bit; store(); render(); };
+      cells[t].push(b);
       r.appendChild(b);
     }
     g.appendChild(r);
   });
   $('paste').disabled = !clip;
+  shown = [];
 }
+let cells = [], shown = [];
+const muted = [false, false, false, false, false, false, false];
 
 // ---------- serial ----------
 let link = null;          // { send(line), close() }
@@ -197,6 +226,7 @@ let rxBuf = '';
 
 function log(s) { const l = $('log'); l.textContent += s + '\n'; l.scrollTop = l.scrollHeight; }
 function setStatus(text, cls) { const s = $('status'); s.textContent = text; s.className = 'status ' + (cls || ''); }
+function setBadge(state, text) { $('badge').className = 'badge ' + state; $('badgeText').textContent = text; }
 function onData(text) {
   rxBuf += text;
   let i;
@@ -277,7 +307,7 @@ async function connect() {
   try {
     const demo = new URLSearchParams(location.search).has('demo');
     link = demo ? openDemo() : await openReal();
-    setStatus('Collegamento in corso…');
+    setStatus(''); setBadge('wait', 'Collegamento in corso…');
     await sleep(demo ? 0 : 1800);   // the module restarts
     let ok = false;
     for (let i = 0; i < 12 && !ok; i++) {
@@ -285,21 +315,21 @@ async function connect() {
     }
     if (!ok) {
       await link.close(); link = null;
-      setStatus('Il modulo non risponde', 'err');
+      setBadge('', 'Modulo non collegato'); setStatus('Il modulo non risponde', 'err');
       alert('Il modulo non risponde.\n\nControlla che abbia il firmware con le memorie utente, poi premi di nuovo "Collega il modulo". Il modulo accetta il collegamento solo nei primi 8 secondi dopo l\'avvio: se serve, spegnilo e riaccendilo e collega subito.');
       return;
     }
-    setStatus(demo ? 'Collegato (modulo simulato)' : 'Collegato', 'ok');
+    setBadge('on', demo ? 'Modulo collegato (simulato)' : 'Modulo collegato'); setStatus('');
     $('connect').textContent = 'Scollega';
     setButtons(true);
   } catch (e) {
-    link = null;
+    link = null; setBadge('', 'Modulo non collegato');
     if (e && e.name !== 'NotFoundError') { setStatus('Errore: ' + e.message, 'err'); log('! ' + e.message); }
   }
 }
 function disconnected(msg) {
   link = null; waiters = []; rxBuf = '';
-  setStatus(msg); $('connect').textContent = 'Collega il modulo';
+  setBadge('', 'Modulo non collegato'); setStatus(msg); $('connect').textContent = 'Collega il modulo';
   setButtons(false);
 }
 function setButtons(on) {
@@ -328,6 +358,93 @@ async function busy(label, fn) {
   catch (e) { setStatus('Errore', 'err'); alert('Non riuscito: ' + e.message); }
   finally { if (link) setButtons(true); store(); render(); }
 }
+
+// ---------- listening in the browser (synthesized example sounds) ----------
+let ac = null, master = null, noise = null, timer = null, nextTime = 0;
+let barStep = 0, bars = 0, pos = [], visQ = [];
+function initAudio() {
+  ac = new (window.AudioContext || window.webkitAudioContext)();
+  master = ac.createGain(); master.gain.value = 0.7; master.connect(ac.destination);
+  noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+  const d = noise.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+function env(t, peak, dur) {
+  const g = ac.createGain();
+  g.gain.setValueAtTime(peak, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  g.connect(master);
+  return g;
+}
+function tone(t, type, f0, f1, dur, peak) {
+  const o = ac.createOscillator(); o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  o.connect(env(t, peak, dur)); o.start(t); o.stop(t + dur + 0.02);
+}
+function hiss(t, ftype, freq, q, dur, peak) {
+  const s = ac.createBufferSource(); s.buffer = noise;
+  const f = ac.createBiquadFilter(); f.type = ftype; f.frequency.value = freq; f.Q.value = q;
+  s.connect(f); f.connect(env(t, peak, dur)); s.start(t); s.stop(t + dur + 0.02);
+}
+const VOICES = [
+  t => tone(t, 'sine', 150, 42, 0.42, 1.0),                                        // CH1 cassa
+  t => { hiss(t, 'bandpass', 1900, 0.8, 0.2, 0.7); tone(t, 'triangle', 190, 150, 0.1, 0.5); }, // CH2 rullante
+  t => hiss(t, 'highpass', 7500, 0.7, 0.045, 0.45),                               // CH3 hat
+  t => tone(t, 'sine', 95, 50, 0.22, 0.8),                                         // CH4 cassa alt.
+  t => { for (let i = 0; i < 3; i++) hiss(t + i * 0.011, 'bandpass', 1300, 1.5, i < 2 ? 0.02 : 0.16, 0.6); }, // CH5 clap
+  t => hiss(t, 'bandpass', 9500, 1.2, 0.16, 0.35),                                // CH6 hat alt. (aperto)
+  t => { hiss(t, 'bandpass', 1500, 0.6, 0.5, 0.45); tone(t, 'triangle', 170, 140, 0.15, 0.3); } // CH7 rullante lungo
+];
+// Same rules as the firmware: a 16-step bar, every track loops on its own length, all tracks
+// restart together every RB bars.
+function scheduleStep(t) {
+  const p = banks[bank][preset], rb = +$('rb').value;
+  if (barStep === 16) { barStep = 0; if (++bars >= rb) { bars = 0; pos = pos.map(() => -1); } }
+  barStep++;
+  const now = [];
+  for (let tr = 0; tr < 7; tr++) {
+    let c = pos[tr] + 1;
+    if (c >= p.len[tr]) c = 0;
+    pos[tr] = c; now.push(c);
+    if (!muted[tr] && (p.w[tr] & (1 << (15 - c)))) VOICES[tr](t);
+  }
+  visQ.push({ t, now });
+}
+function tick() {
+  const bpm = Math.min(240, Math.max(60, +$('bpm').value || 120));
+  const dt = 60 / bpm / 4;
+  while (nextTime < ac.currentTime + 0.12) { scheduleStep(nextTime); nextTime += dt; }
+}
+function draw() {
+  if (!timer) return;
+  while (visQ.length && visQ[0].t <= ac.currentTime) {
+    const { now } = visQ.shift();
+    shown.forEach(c => c && c.classList.remove('play'));
+    shown = now.map((c, tr) => cells[tr] && cells[tr][c]);
+    shown.forEach(c => c && c.classList.add('play'));
+  }
+  requestAnimationFrame(draw);
+}
+function togglePlay() {
+  if (timer) {
+    clearInterval(timer); timer = null; visQ = [];
+    shown.forEach(c => c && c.classList.remove('play')); shown = [];
+    $('play').textContent = '▶ Ascolta qui'; $('play').classList.remove('playing');
+    return;
+  }
+  if (!ac) initAudio();
+  ac.resume();
+  pos = [-1, -1, -1, -1, -1, -1, -1]; barStep = 0; bars = 0; visQ = [];
+  nextTime = ac.currentTime + 0.05;
+  timer = setInterval(tick, 25); tick();
+  $('play').textContent = '■ Stop'; $('play').classList.add('playing');
+  requestAnimationFrame(draw);
+}
+$('play').onclick = togglePlay;
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); togglePlay(); }
+});
 
 // ---------- buttons ----------
 $('connect').onclick = connect;

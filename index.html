@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -32,6 +32,9 @@
   #play.playing { background:var(--on); color:#1a1408; border-color:var(--on); }
   .row .name { cursor:pointer; user-select:none; }
   .row.muted .name { opacity:.4; text-decoration:line-through; }
+  progress { width:260px; height:10px; accent-color:var(--accent); }
+  .fwinfo { font-size:14px; }
+  .fwinfo b { color:var(--text); }
   .step.play { outline:2px solid #fff; outline-offset:-2px; }
   .status.ok { color:var(--accent); }
   .status.err { color:var(--warn); }
@@ -65,66 +68,77 @@
 <header>
   <h1>A-RYTH-MATIK <span>Stitch pattern editor</span></h1>
   <div class="spacer"></div>
-  <span id="badge" class="badge"><span class="dot"></span><span id="badgeText">Modulo non collegato</span></span>
+  <span id="badge" class="badge"><span class="dot"></span><span id="badgeText">Module not connected</span></span>
   <span id="status" class="status"></span>
-  <button id="connect" class="primary">Collega il modulo</button>
+  <button id="connect" class="primary">Connect module</button>
 </header>
 <main>
-  <div id="noserial" class="notice">Questo browser non può collegarsi al modulo via USB. Usa <b>Chrome</b> o <b>Edge</b> (anche Firefox recente). Puoi comunque modificare i banchi, ascoltarli qui e salvarli su file.</div>
+  <div id="noserial" class="notice">This browser cannot connect to the module over USB. Use <b>Chrome</b> or <b>Edge</b> on a computer (or a recent Firefox). You can still edit the banks, listen to them here and save them to a file.</div>
 
-  <div class="tabs" id="bankTabs"><span class="label">Banco</span></div>
-  <div class="tabs" id="presetTabs"><span class="label">Memoria</span></div>
+  <div class="tabs" id="bankTabs"><span class="label">Bank</span></div>
+  <div class="tabs" id="presetTabs"><span class="label">Pattern</span></div>
 
   <div class="transport">
-    <button id="play" title="Ascolta la memoria scelta con i suoni del browser (barra spaziatrice)">▶ Ascolta qui</button>
+    <button id="play" title="Play the selected pattern with the browser's drum sounds (space bar)">▶ Play here</button>
     <label>BPM <input id="bpm" type="number" min="60" max="240" value="120"></label>
-    <label title="Ogni quante battute tutte le tracce ripartono insieme, come RB nel menu segreto">RB
+    <label title="Every how many bars all tracks restart together, like RB in the secret menu">RB
       <select id="rb"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>16</option><option>32</option></select></label>
-    <span class="status">Suoni di esempio generati nel browser. Clicca il nome di una traccia per silenziarla.</span>
+    <span class="status">Example sounds made in the browser. Click a track name to mute it.</span>
   </div>
 
   <div class="grid" id="grid"></div>
 
   <div class="actions">
-    <span class="label">Memoria</span>
-    <button id="listen" disabled title="Manda questa memoria al modulo come pattern corrente (in MANUAL resta finché non la cambi)">Ascolta sul modulo</button>
-    <button id="grab" disabled title="Copia qui il pattern che il modulo sta suonando">Prendi dal modulo</button>
-    <button id="copy">Copia</button>
-    <button id="paste" disabled>Incolla</button>
-    <button id="clear">Svuota</button>
-    <span class="label" style="margin-left:12px">Variazioni</span>
-    <button id="gen" title="Nuova memoria ispirata agli 8 pattern del banco (come GEN sul modulo)">GEN</button>
-    <button id="mut" title="Cambia 1-2 step per traccia verso il carattere del banco (come MUT sul modulo)">MUT</button>
-    <button id="undo" disabled>Annulla</button>
+    <span class="label">Pattern</span>
+    <button id="listen" disabled title="Send this pattern to the module as its current pattern (in MANUAL it stays until you change it)">Play on module</button>
+    <button id="grab" disabled title="Copy here the pattern the module is playing">Get from module</button>
+    <button id="copy">Copy</button>
+    <button id="paste" disabled>Paste</button>
+    <button id="clear">Clear</button>
+    <span class="label" style="margin-left:12px">Variations</span>
+    <button id="gen" title="New pattern inspired by the 8 patterns of the bank (like GEN on the module)">GEN</button>
+    <button id="mut" title="Change 1-2 steps per track toward the character of the bank (like MUT on the module)">MUT</button>
+    <button id="undo" disabled>Undo</button>
   </div>
-  <p class="hint">GEN e MUT funzionano come sul modulo e imparano dalle 8 memorie del banco. CH1 non cambia mai; CH4 evita gli step di CH1 e CH5 quelli di CH2.</p>
+  <p class="hint">GEN and MUT work as on the module and learn from the 8 patterns of the bank. CH1 never changes; CH4 avoids the steps of CH1, CH5 those of CH2.</p>
 
   <section>
-    <h2>Banco sul modulo</h2>
+    <h2>Banks on the module</h2>
     <div class="actions">
-      <button id="readBank" disabled>Leggi il banco dal modulo</button>
-      <button id="writeBank" disabled>Scrivi il banco nel modulo</button>
-      <button id="readAll" disabled>Leggi tutti i banchi</button>
-      <button id="writeAll" disabled>Scrivi tutti i banchi</button>
+      <button id="readBank" disabled>Read bank from module</button>
+      <button id="writeBank" disabled>Write bank to module</button>
+      <button id="readAll" disabled>Read all banks</button>
+      <button id="writeAll" disabled>Write all banks</button>
     </div>
-    <p class="hint">Per scrivere, ferma il modulo (RUN OFF o clock esterno fermo). Le memorie restano salvate anche da spento.</p>
+    <p class="hint">To write, stop the module (RUN OFF, or external clock stopped). The patterns stay saved when the module is off.</p>
   </section>
 
   <section>
-    <h2>Esempi e file</h2>
+    <h2>Examples and files</h2>
     <div class="actions">
       <select id="example"></select>
-      <button id="loadExample">Metti l'esempio nel banco</button>
+      <button id="loadExample">Put example in bank</button>
       <span class="spacer"></span>
-      <button id="save">Salva su file</button>
-      <button id="open">Apri file</button>
+      <button id="save">Save to file</button>
+      <button id="open">Open file</button>
       <input id="file" type="file" accept=".json,application/json" hidden>
     </div>
-    <p class="hint">Gli esempi sono i vecchi stili del firmware. Il lavoro resta salvato anche in questo browser.</p>
+    <p class="hint">The examples are the old styles of the firmware. Your work is also kept in this browser.</p>
+  </section>
+
+  <section>
+    <h2>Firmware</h2>
+    <div class="fwinfo" id="fwInfo">Latest firmware: checking…</div>
+    <div class="actions">
+      <button id="flash">Update firmware</button>
+      <progress id="fwProgress" max="100" value="0" hidden></progress>
+      <span id="fwStatus" class="status"></span>
+    </div>
+    <p class="hint">Installs the latest Stitch firmware over the same USB cable (Arduino Nano with old or new bootloader, or LGT8F328P). The user banks are not erased. If an update is interrupted, just run it again.</p>
   </section>
 
   <details>
-    <summary>Registro della comunicazione</summary>
+    <summary>Communication log</summary>
     <pre id="log"></pre>
   </details>
 </main>
@@ -135,8 +149,8 @@ const EXAMPLES = {"TC": {"desc": "Techno classic: 4/4 kick, clap 2+4, offbeat ha
 // ---------- data ----------
 // A preset = { w: [7 words, bit 15 = step 1], len: [7 lengths 1..16] }. Tracks CH1..CH7.
 const TRACKS = [
-  ['CH1', 'Cassa'], ['CH2', 'Rullante'], ['CH3', 'Hat'], ['CH4', 'Cassa alt.'],
-  ['CH5', 'Rullante alt.'], ['CH6', 'Hat alt.'], ['CH7', 'Hi-hat lungo']
+  ['CH1', 'Kick'], ['CH2', 'Snare'], ['CH3', 'Hi-hat'], ['CH4', 'Alt kick'],
+  ['CH5', 'Alt snare'], ['CH6', 'Alt hi-hat'], ['CH7', 'Long hi-hat']
 ];
 const BANKS = 4, PRESETS = 8, STORE_KEY = 'stitch-editor-v1';
 const blank = () => ({ w: [0x8888, 0x0808, 0x2222, 0, 0, 0, 0], len: [16,16,16,16,16,16,16] });
@@ -188,7 +202,7 @@ function render() {
   cells = [];
   const head = document.createElement('div');
   head.className = 'row';
-  head.innerHTML = '<span></span><span class="nums">passi</span>' +
+  head.innerHTML = '<span></span><span class="nums">steps</span>' +
     Array.from({ length: 16 }, (_, i) => `<span class="nums">${i + 1}</span>`).join('');
   g.appendChild(head);
   TRACKS.forEach(([ch, name], t) => {
@@ -196,13 +210,13 @@ function render() {
     r.className = 'row' + (muted[t] ? ' muted' : '');
     const nm = document.createElement('span');
     nm.className = 'name';
-    nm.title = 'Clicca per silenziare o riattivare nell\'ascolto';
+    nm.title = 'Click to mute or unmute when playing here';
     nm.onclick = () => { muted[t] = !muted[t]; render(); };
     nm.innerHTML = `${ch} <small>${name}</small>`;
     cells[t] = [];
     r.appendChild(nm);
     const sel = document.createElement('select');
-    sel.title = 'Lunghezza della traccia';
+    sel.title = 'Track length';
     for (let l = 1; l <= 16; l++) sel.add(new Option(l, l, false, l === p.len[t]));
     sel.onchange = () => { p.len[t] = +sel.value; store(); render(); };
     r.appendChild(sel);
@@ -210,7 +224,7 @@ function render() {
       const b = document.createElement('button');
       const bit = 1 << (15 - s), on = (p.w[t] & bit) !== 0, out = s >= p.len[t];
       b.className = 'step' + (s % 4 === 0 ? ' beat' : '') + (on ? ' on' : '') + (out ? ' out' : '');
-      b.title = `${ch} passo ${s + 1}`;
+      b.title = `${ch} step ${s + 1}`;
       if (!out) b.onclick = () => { p.w[t] ^= bit; store(); render(); };
       cells[t].push(b);
       r.appendChild(b);
@@ -247,8 +261,8 @@ function onData(text) {
 // One command at a time; resolves with the reply line.
 function cmd(line, timeout = 1500) {
   const run = () => new Promise((resolve, reject) => {
-    if (!link) return reject(new Error('non collegato'));
-    const w = { resolve, timer: setTimeout(() => { waiters = waiters.filter(x => x !== w); reject(new Error('nessuna risposta')); }, timeout) };
+    if (!link) return reject(new Error('not connected'));
+    const w = { resolve, timer: setTimeout(() => { waiters = waiters.filter(x => x !== w); reject(new Error('no answer')); }, timeout) };
     waiters.push(w);
     log('→ ' + line);
     link.send(line + '\n');
@@ -259,8 +273,13 @@ function cmd(line, timeout = 1500) {
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+let serialPort = null;  // the port the person chose, reused by the firmware updater
+async function choosePort() {
+  if (!serialPort) serialPort = await navigator.serial.requestPort();
+  return serialPort;
+}
 async function openReal() {
-  const port = await navigator.serial.requestPort();
+  const port = await choosePort();
   await port.open({ baudRate: 115200 });
   const writer = port.writable.getWriter();
   const reader = port.readable.getReader();
@@ -270,7 +289,7 @@ async function openReal() {
     try {
       for (;;) { const { value, done } = await reader.read(); if (done) break; onData(dec.decode(value, { stream: true })); }
     } catch (e) {}
-    if (!closed) disconnected('Collegamento interrotto');
+    if (!closed) disconnected('Connection lost');
   })();
   // Restart the module: the serial window is open for 8 seconds after a start.
   try {
@@ -308,33 +327,35 @@ function openDemo() {
 }
 
 async function connect() {
-  if (link) { await link.close(); disconnected('Scollegato'); return; }
+  if (link) { await link.close(); disconnected('Disconnected'); return; }
   try {
     const demo = new URLSearchParams(location.search).has('demo');
     link = demo ? openDemo() : await openReal();
-    setStatus(''); setBadge('wait', 'Collegamento in corso…');
+    setStatus(''); setBadge('wait', 'Connecting…');
     await sleep(demo ? 0 : 1800);   // the module restarts
     let ok = false;
     for (let i = 0; i < 12 && !ok; i++) {
-      try { ok = (await cmd('V?', 500)).startsWith('V=STITCH-USR'); } catch (e) {}
+      try { const v = await cmd('V?', 500); if (v.startsWith('V=STITCH-')) { ok = true; moduleVersion = v.slice(2); } } catch (e) {}
     }
     if (!ok) {
       await link.close(); link = null;
-      setBadge('', 'Modulo non collegato'); setStatus('Il modulo non risponde', 'err');
-      alert('Il modulo non risponde.\n\nControlla che abbia il firmware con le memorie utente, poi premi di nuovo "Collega il modulo". Il modulo accetta il collegamento solo nei primi 8 secondi dopo l\'avvio: se serve, spegnilo e riaccendilo e collega subito.');
+      setBadge('', 'Module not connected'); setStatus('The module does not answer', 'err');
+      alert('The module does not answer.\n\nPress "Connect module" again. The module accepts the editor only in the first 8 seconds after it starts.\n\nIf it still does not answer, its firmware may be older than the editor: use "Update firmware" at the bottom of the page.');
       return;
     }
-    setBadge('on', demo ? 'Modulo collegato (simulato)' : 'Modulo collegato'); setStatus('');
-    $('connect').textContent = 'Scollega';
+    setBadge('on', demo ? 'Module connected (simulated)' : 'Module connected'); setStatus('');
+    showFirmware();
+    $('connect').textContent = 'Disconnect';
     setButtons(true);
   } catch (e) {
-    link = null; setBadge('', 'Modulo non collegato');
+    link = null; setBadge('', 'Module not connected');
+    if (e && e.name === 'NotFoundError') serialPort = null;
     if (e && e.name !== 'NotFoundError') { setStatus('Errore: ' + e.message, 'err'); log('! ' + e.message); }
   }
 }
 function disconnected(msg) {
   link = null; waiters = []; rxBuf = '';
-  setBadge('', 'Modulo non collegato'); setStatus(msg); $('connect').textContent = 'Collega il modulo';
+  setBadge('', 'Module not connected'); setStatus(msg); $('connect').textContent = 'Connect module';
   setButtons(false);
 }
 function setButtons(on) {
@@ -345,22 +366,22 @@ async function readBank(b) {
   for (let i = 0; i < PRESETS; i++) {
     const r = await cmd(`Y${b}${i}?`);
     const p = r.startsWith(`Y${b}${i}=`) ? decode(r.slice(4)) : null;
-    if (!p) throw new Error(`risposta inattesa per U${b + 1} memoria ${i + 1}`);
+    if (!p) throw new Error(`unexpected answer for U${b + 1} pattern ${i + 1}`);
     banks[b][i] = p;
   }
 }
 async function writeBank(b) {
   for (let i = 0; i < PRESETS; i++) {
     const r = await cmd(`Y${b}${i}=` + encode(banks[b][i]), 3000);
-    if (r === 'STOP FIRST') throw new Error('il modulo sta suonando: fermalo (RUN OFF) e riprova');
-    if (r !== 'OK') throw new Error(`scrittura non riuscita per U${b + 1} memoria ${i + 1}`);
+    if (r === 'STOP FIRST') throw new Error('the module is playing: stop it (RUN OFF) and try again');
+    if (r !== 'OK') throw new Error(`could not write U${b + 1} pattern ${i + 1}`);
   }
 }
 async function busy(label, fn) {
   setButtons(false);
   setStatus(label + '…');
-  try { await fn(); setStatus('Fatto: ' + label, 'ok'); }
-  catch (e) { setStatus('Errore', 'err'); alert('Non riuscito: ' + e.message); }
+  try { await fn(); setStatus('Done: ' + label, 'ok'); }
+  catch (e) { setStatus('Error', 'err'); alert('Failed: ' + e.message); }
   finally { if (link) setButtons(true); store(); render(); }
 }
 
@@ -393,13 +414,13 @@ function hiss(t, ftype, freq, q, dur, peak) {
   s.connect(f); f.connect(env(t, peak, dur)); s.start(t); s.stop(t + dur + 0.02);
 }
 const VOICES = [
-  t => tone(t, 'sine', 150, 42, 0.42, 1.0),                                        // CH1 cassa
-  t => { hiss(t, 'bandpass', 1900, 0.8, 0.2, 0.7); tone(t, 'triangle', 190, 150, 0.1, 0.5); }, // CH2 rullante
+  t => tone(t, 'sine', 150, 42, 0.42, 1.0),                                        // CH1 kick
+  t => { hiss(t, 'bandpass', 1900, 0.8, 0.2, 0.7); tone(t, 'triangle', 190, 150, 0.1, 0.5); }, // CH2 snare
   t => hiss(t, 'highpass', 7500, 0.7, 0.045, 0.45),                               // CH3 hat
-  t => tone(t, 'sine', 95, 50, 0.22, 0.8),                                         // CH4 cassa alt.
+  t => tone(t, 'sine', 95, 50, 0.22, 0.8),                                         // CH4 alt kick
   t => { for (let i = 0; i < 3; i++) hiss(t + i * 0.011, 'bandpass', 1300, 1.5, i < 2 ? 0.02 : 0.16, 0.6); }, // CH5 clap
-  t => hiss(t, 'bandpass', 9500, 1.4, 0.07, 0.4),                                 // CH6 hat alt.
-  t => { hiss(t, 'highpass', 6500, 0.7, 0.55, 0.32); hiss(t, 'bandpass', 10500, 1.0, 0.45, 0.2); } // CH7 hi-hat lungo (aperto)
+  t => hiss(t, 'bandpass', 9500, 1.4, 0.07, 0.4),                                 // CH6 alt hi-hat
+  t => { hiss(t, 'highpass', 6500, 0.7, 0.55, 0.32); hiss(t, 'bandpass', 10500, 1.0, 0.45, 0.2); } // CH7 long (open) hi-hat
 ];
 // Same rules as the firmware: a 16-step bar, every track loops on its own length, all tracks
 // restart together every RB bars.
@@ -435,7 +456,7 @@ function togglePlay() {
   if (timer) {
     clearInterval(timer); timer = null; visQ = [];
     shown.forEach(c => c && c.classList.remove('play')); shown = [];
-    $('play').textContent = '▶ Ascolta qui'; $('play').classList.remove('playing');
+    $('play').textContent = '▶ Play here'; $('play').classList.remove('playing');
     return;
   }
   if (!ac) initAudio();
@@ -451,21 +472,190 @@ document.addEventListener('keydown', e => {
   if (e.code === 'Space' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); togglePlay(); }
 });
 
+// ---------- firmware update (STK500v1, the protocol of the Arduino bootloaders) ----------
+let moduleVersion = null, latest = null;
+const FLASH_MAX = 29696;   // fits Nano old/new bootloader and the LGT8F328P
+async function loadLatest() {
+  try {
+    const r = await fetch('firmware/latest.json', { cache: 'no-store' });
+    latest = await r.json();
+  } catch (e) { latest = null; }
+  showFirmware();
+}
+function showFirmware() {
+  const el = $('fwInfo');
+  if (!latest) { el.textContent = 'Latest firmware: not available right now.'; return; }
+  let t = `Latest firmware: <b>${latest.version}</b> (${latest.date}). `;
+  if (link && moduleVersion) t += moduleVersion === latest.version ? 'The module is up to date.' : `The module has <b>${moduleVersion}</b>: an update is available.`;
+  else t += 'Connect the module to compare.';
+  el.innerHTML = t;
+}
+function parseHex(text) {
+  const mem = new Uint8Array(32768).fill(0xFF);
+  let base = 0, end = 0;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line.startsWith(':')) continue;
+    const b = line.slice(1).match(/../g).map(h => parseInt(h, 16));
+    if (b.reduce((a, x) => a + x, 0) & 0xFF) throw new Error('the firmware file is damaged');
+    const len = b[0], addr = (b[1] << 8) | b[2], type = b[3];
+    if (type === 0) {
+      for (let i = 0; i < len; i++) mem[base + addr + i] = b[4 + i];
+      end = Math.max(end, base + addr + len);
+    } else if (type === 2) base = ((b[4] << 8) | b[5]) << 4;
+    else if (type === 4) base = ((b[4] << 8) | b[5]) << 16;
+    else if (type === 1) break;
+  }
+  if (!end || end > FLASH_MAX) throw new Error('the firmware file does not fit this module');
+  return mem.slice(0, Math.ceil(end / 128) * 128);
+}
+// Byte-level access to the serial port.
+async function openRaw(port, baud) {
+  await port.open({ baudRate: baud });
+  const reader = port.readable.getReader(), writer = port.writable.getWriter();
+  let buf = [], wake = null, open = true;
+  (async () => {
+    try { for (;;) { const { value, done } = await reader.read(); if (done) break; buf.push(...value); if (wake) wake(); } } catch (e) {}
+  })();
+  return {
+    flush() { buf = []; },
+    write: bytes => writer.write(new Uint8Array(bytes)),
+    async read(n, ms) {
+      const until = Date.now() + ms;
+      while (buf.length < n && Date.now() < until) await new Promise(r => { wake = r; setTimeout(r, Math.max(1, until - Date.now())); });
+      wake = null;
+      return buf.length >= n ? buf.splice(0, n) : null;
+    },
+    async reset() {
+      await port.setSignals({ dataTerminalReady: false, requestToSend: false });
+      await sleep(250);
+      await port.setSignals({ dataTerminalReady: true, requestToSend: true });
+      await sleep(50);
+    },
+    async close() { if (!open) return; open = false; try { await reader.cancel(); } catch (e) {} reader.releaseLock(); writer.releaseLock(); await port.close(); }
+  };
+}
+// Simulated bootloader for ?demo: answers at 57600 only, like a Nano with the old bootloader.
+function openRawDemo(baud) {
+  let buf = [], flash = new Uint8Array(32768).fill(0xFF), addr = 0, pend = [];
+  const ok = (extra = []) => buf.push(0x14, ...extra, 0x10);
+  return {
+    flush() { buf = []; },
+    write(bytes) {
+      if (baud !== 57600) return;
+      pend.push(...bytes);
+      for (;;) {
+        const c = pend[0]; let need;
+        if (c === 0x30 || c === 0x50 || c === 0x51 || c === 0x75) need = 2;
+        else if (c === 0x55) need = 4;
+        else if (c === 0x64) need = pend.length >= 3 ? 5 + ((pend[1] << 8) | pend[2]) : Infinity;
+        else if (c === 0x74) need = 5;
+        else { pend.shift(); if (!pend.length) return; continue; }
+        if (pend.length < need) return;
+        const m = pend.splice(0, need);
+        if (c === 0x75) ok([0x1E, 0x95, 0x0F]);
+        else if (c === 0x55) { addr = (m[1] | (m[2] << 8)) * 2; ok(); }
+        else if (c === 0x64) { flash.set(m.slice(4, -1), addr); ok(); }
+        else if (c === 0x74) ok([...flash.slice(addr, addr + ((m[1] << 8) | m[2]))]);
+        else ok();
+        if (!pend.length) return;
+      }
+    },
+    async read(n, ms) { await sleep(2); return buf.length >= n ? buf.splice(0, n) : null; },
+    async reset() {}, async close() {}
+  };
+}
+async function stk(raw, bytes, answerLen = 0, ms = 600) {
+  raw.flush();
+  await raw.write([...bytes, 0x20]);
+  const r = await raw.read(answerLen + 2, ms);
+  if (!r || r[0] !== 0x14 || r[r.length - 1] !== 0x10) throw new Error('the bootloader stopped answering');
+  return r.slice(1, -1);
+}
+async function syncBootloader(raw) {
+  for (let i = 0; i < 25; i++) {
+    raw.flush();
+    await raw.write([0x30, 0x20]);
+    const r = await raw.read(2, 80);
+    if (r && r[0] === 0x14 && r[1] === 0x10) return true;
+  }
+  return false;
+}
+function fwStatus(text, cls) { $('fwStatus').textContent = text; $('fwStatus').className = 'status ' + (cls || ''); }
+async function flashFirmware() {
+  const demo = new URLSearchParams(location.search).has('demo');
+  if (!latest) { await loadLatest(); if (!latest) { alert('The latest firmware could not be downloaded. Check the internet connection and try again.'); return; } }
+  if (!confirm(`Install firmware ${latest.version} on the module?\n\nStop the module first. The user banks stay. Do not unplug the cable until the update has finished (about 15 seconds).`)) return;
+  let image;
+  try {
+    const r = await fetch('firmware/' + latest.file, { cache: 'no-store' });
+    image = parseHex(await r.text());
+  } catch (e) { alert('Firmware download failed: ' + e.message); return; }
+  if (link) { await link.close(); disconnected('Updating firmware…'); }
+  $('flash').disabled = true; $('connect').disabled = true;
+  const bar = $('fwProgress'); bar.hidden = false; bar.value = 0;
+  let raw = null;
+  try {
+    const port = demo ? null : await choosePort();
+    let found = false;
+    for (const baud of [57600, 115200]) {   // old bootloader / LGT8F, then new bootloader (Optiboot)
+      fwStatus(`Looking for the bootloader (${baud} baud)…`);
+      log(`· bootloader at ${baud}`);
+      raw = demo ? openRawDemo(baud) : await openRaw(port, baud);
+      await raw.reset();
+      if (await syncBootloader(raw)) { found = true; break; }
+      await raw.close(); raw = null;
+    }
+    if (!found) throw new Error('no bootloader answered. Check the USB cable, then try again.');
+    const sig = await stk(raw, [0x75], 3);
+    log('· signature ' + sig.map(x => x.toString(16).padStart(2, '0')).join(' '));
+    if (sig[0] !== 0x1E || sig[1] !== 0x95) throw new Error('this is not an ATmega328P / LGT8F328P module');
+    await stk(raw, [0x50]);
+    const pages = image.length / 128;
+    for (let pg = 0; pg < pages; pg++) {           // write
+      const a = pg * 64;                           // word address
+      await stk(raw, [0x55, a & 0xFF, a >> 8]);
+      await stk(raw, [0x64, 0x00, 0x80, 0x46, ...image.slice(pg * 128, pg * 128 + 128)], 0, 1500);
+      bar.value = (pg + 1) / pages * 70; fwStatus('Writing…');
+    }
+    for (let pg = 0; pg < pages; pg++) {           // verify
+      const a = pg * 64;
+      await stk(raw, [0x55, a & 0xFF, a >> 8]);
+      const back = await stk(raw, [0x74, 0x00, 0x80, 0x46], 128, 1500);
+      for (let i = 0; i < 128; i++) if (back[i] !== image[pg * 128 + i]) throw new Error(`verification failed at address ${pg * 128 + i}. Run the update again.`);
+      bar.value = 70 + (pg + 1) / pages * 30; fwStatus('Checking…');
+    }
+    await stk(raw, [0x51]);
+    await raw.close(); raw = null;
+    fwStatus(`Firmware ${latest.version} installed.`, 'ok');
+    alert(`Firmware ${latest.version} installed. The module restarts now.\n\nPress "Connect module" to use the editor.`);
+  } catch (e) {
+    fwStatus('Update failed', 'err');
+    alert('Firmware update failed: ' + e.message);
+  } finally {
+    if (raw) await raw.close();
+    $('flash').disabled = false; $('connect').disabled = !('serial' in navigator) && !demo;
+    bar.hidden = true;
+  }
+}
+$('flash').onclick = flashFirmware;
+loadLatest();
+
 // ---------- buttons ----------
 $('connect').onclick = connect;
-$('listen').onclick = () => busy('Invio al modulo', async () => {
-  if ((await cmd('P=' + encode(banks[bank][preset]), 3000)) !== 'OK') throw new Error('il modulo non ha accettato il pattern');
+$('listen').onclick = () => busy('Sending to module', async () => {
+  if ((await cmd('P=' + encode(banks[bank][preset]), 3000)) !== 'OK') throw new Error('the module did not accept the pattern');
 });
-$('grab').onclick = () => busy('Lettura dal modulo', async () => {
+$('grab').onclick = () => busy('Reading from module', async () => {
   const r = await cmd('P?');
   const p = r.startsWith('P=') ? decode(r.slice(2)) : null;
-  if (!p) throw new Error('risposta inattesa');
+  if (!p) throw new Error('unexpected answer');
   banks[bank][preset] = p;
 });
-$('readBank').onclick = () => busy('Lettura del banco U' + (bank + 1), () => readBank(bank));
-$('writeBank').onclick = () => busy('Scrittura del banco U' + (bank + 1), () => writeBank(bank));
-$('readAll').onclick = () => busy('Lettura di tutti i banchi', async () => { for (let b = 0; b < BANKS; b++) await readBank(b); });
-$('writeAll').onclick = () => busy('Scrittura di tutti i banchi', async () => { for (let b = 0; b < BANKS; b++) await writeBank(b); });
+$('readBank').onclick = () => busy('Reading bank U' + (bank + 1), () => readBank(bank));
+$('writeBank').onclick = () => busy('Writing bank U' + (bank + 1), () => writeBank(bank));
+$('readAll').onclick = () => busy('Reading all banks', async () => { for (let b = 0; b < BANKS; b++) await readBank(b); });
+$('writeAll').onclick = () => busy('Writing all banks', async () => { for (let b = 0; b < BANKS; b++) await writeBank(b); });
 // ---------- GEN / MUT, same rules as the firmware ----------
 const rnd = n => Math.floor(Math.random() * n);
 let undoStack = [];
@@ -517,7 +707,7 @@ $('clear').onclick = () => { banks[bank][preset] = { w: [0,0,0,0,0,0,0], len: [1
 for (const [k, v] of Object.entries(EXAMPLES)) $('example').add(new Option(`${k} · ${v.desc}`, k));
 $('loadExample').onclick = () => {
   const ex = EXAMPLES[$('example').value];
-  if (!confirm(`Sostituire le 8 memorie del banco U${bank + 1} con l'esempio ${$('example').value}?`)) return;
+  if (!confirm(`Replace the 8 patterns of bank U${bank + 1} with the example ${$('example').value}?`)) return;
   banks[bank] = ex.presets.map(w => ({ w: w.slice(), len: [16,16,16,16,16,16,16] }));
   store(); render();
 };
@@ -525,7 +715,7 @@ $('save').onclick = () => {
   const blob = new Blob([JSON.stringify({ format: 'stitch-banks-1', banks }, null, 1)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'stitch-banchi.json';
+  a.download = 'stitch-banks.json';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
@@ -537,13 +727,14 @@ $('file').onchange = async () => {
     const d = JSON.parse(await f.text());
     if (!d || !valid(d.banks)) throw new Error();
     banks = d.banks; store(); render();
-  } catch (e) { alert('Questo file non contiene banchi di Stitch.'); }
+  } catch (e) { alert('This file does not contain Stitch banks.'); }
   $('file').value = '';
 };
 
 if (!('serial' in navigator) && !new URLSearchParams(location.search).has('demo')) {
   $('noserial').style.display = 'block';
   $('connect').disabled = true;
+  $('flash').disabled = true;
 }
 render();
 </script>

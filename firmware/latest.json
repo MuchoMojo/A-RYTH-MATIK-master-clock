@@ -1,6 +1,6 @@
 {
-  "version": "STITCH-USR2",
+  "version": "STITCH-USR3",
   "date": "2026-12-18",
-  "file": "stitch-rc2-userbanks-usr2.hex",
-  "notes": "Track length from the module: long press (1 s) on a step makes it the last step of its track."
+  "file": "stitch-rc2-userbanks-usr3.hex",
+  "notes": "CH4-CH6 are an alternative group for the same drums (external switch); fills, BLD, GEN and MUT treat both groups alike."
 }

@@ -29,6 +29,7 @@
   .transport { display:flex; gap:10px; align-items:center; flex-wrap:wrap; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin-top:14px; }
   .transport input[type=number] { width:70px; }
   .transport label { color:var(--muted); font-size:13px; display:flex; gap:6px; align-items:center; }
+  #grp.playing { background:var(--accent); color:#10201e; border-color:var(--accent); }
   #play.playing { background:var(--on); color:#1a1408; border-color:var(--on); }
   .row .name { cursor:pointer; user-select:none; }
   .row.muted .name { opacity:.4; text-decoration:line-through; }
@@ -83,6 +84,7 @@
     <label>BPM <input id="bpm" type="number" min="60" max="240" value="120"></label>
     <label title="Every how many bars all tracks restart together, like RB in the secret menu">RB
       <select id="rb"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>16</option><option>32</option></select></label>
+    <button id="grp" title="Like your A-182 switch: which group goes to the drums (CH7 always plays)">Group A (CH1–3)</button>
     <span class="status">Example sounds made in the browser. Click a track name to mute it.</span>
   </div>
 
@@ -100,7 +102,7 @@
     <button id="mut" title="Change 1-2 steps per track toward the character of the bank (like MUT on the module)">MUT</button>
     <button id="undo" disabled>Undo</button>
   </div>
-  <p class="hint">GEN and MUT work as on the module and learn from the 8 patterns of the bank. CH1 never changes; CH4 avoids the steps of CH1, CH5 those of CH2.</p>
+  <p class="hint">GEN and MUT work as on the module and learn from the 8 patterns of the bank. CH4–CH6 (group B) are an alternative pattern for the same drums as CH1–CH3 (group A), picked with an external switch. The kicks never change; the snares only gain hits.</p>
 
   <section>
     <h2>Banks on the module</h2>
@@ -149,8 +151,8 @@ const EXAMPLES = {"TC": {"desc": "Techno classic: 4/4 kick, clap 2+4, offbeat ha
 // ---------- data ----------
 // A preset = { w: [7 words, bit 15 = step 1], len: [7 lengths 1..16] }. Tracks CH1..CH7.
 const TRACKS = [
-  ['CH1', 'Kick'], ['CH2', 'Snare'], ['CH3', 'Hi-hat'], ['CH4', 'Alt kick'],
-  ['CH5', 'Alt snare'], ['CH6', 'Alt hi-hat'], ['CH7', 'Long hi-hat']
+  ['CH1', 'Kick A'], ['CH2', 'Snare A'], ['CH3', 'Hi-hat A'], ['CH4', 'Kick B'],
+  ['CH5', 'Snare B'], ['CH6', 'Hi-hat B'], ['CH7', 'Long hi-hat']
 ];
 const BANKS = 4, PRESETS = 8, STORE_KEY = 'stitch-editor-v1';
 const blank = () => ({ w: [0x8888, 0x0808, 0x2222, 0, 0, 0, 0], len: [16,16,16,16,16,16,16] });
@@ -312,7 +314,7 @@ function openDemo() {
       const l = s.trim();
       let r = 'ERR';
       let m;
-      if (l === 'V?') r = 'V=STITCH-USR2';
+      if (l === 'V?') r = 'V=STITCH-USR3';
       else if (l === 'P?') r = 'P=' + cur;
       else if (l.startsWith('P=')) { if (decode(l.slice(2))) { cur = l.slice(2); r = 'OK'; } }
       else if ((m = l.match(/^Y([0-3])([0-7])([?=])(.*)$/))) {
@@ -429,12 +431,16 @@ function scheduleStep(t) {
   if (barStep === 16) { barStep = 0; if (++bars >= rb) { bars = 0; pos = pos.map(() => -1); } }
   barStep++;
   const now = [];
+  let hits = 0;
   for (let tr = 0; tr < 7; tr++) {
     let c = pos[tr] + 1;
     if (c >= p.len[tr]) c = 0;
     pos[tr] = c; now.push(c);
-    if (!muted[tr] && (p.w[tr] & (1 << (15 - c)))) VOICES[tr](t);
+    if (p.w[tr] & (1 << (15 - c))) hits |= 1 << tr;
   }
+  // Like the A-182 switch: group A (CH1-3) or group B (CH4-6) goes to the drums; CH7 always.
+  const grp = groupB ? [3, 4, 5, 6] : [0, 1, 2, 6];
+  for (const tr of grp) if (!muted[tr] && (hits & (1 << tr))) VOICES[[0, 1, 2, 0, 1, 2, 6][tr]](t);   // group B uses the same drums
   visQ.push({ t, now });
 }
 function tick() {
@@ -468,6 +474,8 @@ function togglePlay() {
   requestAnimationFrame(draw);
 }
 $('play').onclick = togglePlay;
+let groupB = false;
+$('grp').onclick = () => { groupB = !groupB; $('grp').textContent = groupB ? 'Group B (CH4–6)' : 'Group A (CH1–3)'; $('grp').classList.toggle('playing', groupB); };
 document.addEventListener('keydown', e => {
   if (e.code === 'Space' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); togglePlay(); }
 });
@@ -662,11 +670,12 @@ let undoStack = [];
 function remember() { undoStack.push({ b: bank, i: preset, p: clone(banks[bank][preset]) }); if (undoStack.length > 30) undoStack.shift(); $('undo').disabled = false; }
 // How many of the bank's 8 memories use each step of a track (0..8).
 function counts(tr) { return Array.from({ length: 16 }, (_, s) => banks[bank].filter(q => q.w[tr] & (1 << (15 - s))).length); }
-function roleRules(p) { p.w[3] &= ~p.w[0] & 0xFFFF; p.w[4] &= ~p.w[1] & 0xFFFF; }
+
 $('gen').onclick = () => {
   remember();
   const p = clone(banks[bank][rnd(8)]);
   for (let tr = 1; tr < 7; tr++) {
+    if (tr === 3) continue;   // the kicks (CH1, CH4) stay as in the seed
     const n = counts(tr);
     for (let s = 0; s < p.len[tr]; s++) {
       const bit = 1 << (15 - s), r = rnd(16);
@@ -674,26 +683,26 @@ $('gen').onclick = () => {
       else if (r < n[s]) p.w[tr] |= bit;
     }
   }
-  roleRules(p);
   banks[bank][preset] = p; store(); render();
 };
 $('mut').onclick = () => {
   remember();
   const p = banks[bank][preset];
   for (let tr = 1; tr < 7; tr++) {
+    if (tr === 3) continue;   // the kicks never change
     const n = counts(tr), changes = 1 + rnd(2);
     for (let c = 0; c < changes; c++) {
       for (let t = 0; t < 4; t++) {
         const s = rnd(p.len[tr]);
         if (n[s] === 0 || n[s] === 8) continue;
         const bit = 1 << (15 - s), r = rnd(8);
-        if (p.w[tr] & bit) { if (tr !== 1 && r >= n[s]) p.w[tr] &= ~bit; }
+        if (p.w[tr] & bit) { if (tr !== 1 && tr !== 4 && r >= n[s]) p.w[tr] &= ~bit; }  // snares only gain hits
         else if (r < n[s]) p.w[tr] |= bit;
         break;
       }
     }
   }
-  roleRules(p); store(); render();
+  store(); render();
 };
 $('undo').onclick = () => {
   const u = undoStack.pop();
@@ -708,7 +717,8 @@ for (const [k, v] of Object.entries(EXAMPLES)) $('example').add(new Option(`${k}
 $('loadExample').onclick = () => {
   const ex = EXAMPLES[$('example').value];
   if (!confirm(`Replace the 8 patterns of bank U${bank + 1} with the example ${$('example').value}?`)) return;
-  banks[bank] = ex.presets.map(w => ({ w: w.slice(), len: [16,16,16,16,16,16,16] }));
+  // Group B = group A plus the old alternate-track notes, so switching to B gives a variation.
+  banks[bank] = ex.presets.map(w => ({ w: [w[0], w[1], w[2], w[0] | w[3], w[1] | w[4], w[2] | w[5], w[6]], len: [16,16,16,16,16,16,16] }));
   store(); render();
 };
 $('save').onclick = () => {

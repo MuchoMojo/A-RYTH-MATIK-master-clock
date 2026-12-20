@@ -1,6 +1,6 @@
 {
-  "version": "STITCH-USR5",
-  "date": "2026-12-18",
-  "file": "stitch-rc2-userbanks-usr5.hex",
-  "notes": "MUT can also remove snare hits; CH1 is the only track GEN and MUT never change."
+  "version": "STITCH-USR6",
+  "date": "2026-12-20",
+  "file": "stitch-rc2-userbanks-usr6.hex",
+  "notes": "Saved clock modes M7 and OC are kept after power-off (they came back as MA and SL)."
 }

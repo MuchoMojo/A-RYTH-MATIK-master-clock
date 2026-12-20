@@ -24,7 +24,7 @@
  *   ROT (panel upside down: display, jacks) and ENC (encoder direction) are the module setup
  *   shared with the other firmwares (ModuleSetup.h, EEPROM byte 1000)
  * - Serial @115200 mini protocol:
- *     V?                           -> V=STITCH-USR5 (protocol version, for the web editor)
+ *     V?                           -> V=STITCH-USR6 (protocol version, for the web editor)
  *     P?                           -> P=h1,h2,h3,h4,h5,h6,h7,LLLLLLL  (current pattern CH1..CH7,
  *                                     L = track length - 1 in hex, one digit per track)
  *     P=h1,...,h6[,h7[,LLLLLLL]]   -> load current pattern + save
@@ -854,7 +854,7 @@ static void serialPoll() {
   }
 
   // V? : protocol version, lets the web editor check the firmware
-  if (sBuf[0]=='V' && sBuf[1]=='?'){ Serial.println(F("V=STITCH-USR5")); return; }
+  if (sBuf[0]=='V' && sBuf[1]=='?'){ Serial.println(F("V=STITCH-USR6")); return; }
 
   uint16_t w[7]; uint8_t lens[4];
   // P? : dump current pattern (CH1..CH7 + lengths)
@@ -1019,15 +1019,11 @@ void setup() {
   }
   oledFlip = (m & MS_PANEL) ? 1 : 0; applyOLEDflip(oledFlip);
   encDir   = (m & MS_ENC) ? -1 : +1;
-  // Restore clock mode and migrate legacy values from the six-mode firmware:
-  // 0 SL -> 0 SL, 1 MA -> 1 MA, 2 EC -> 0 SL, 3 ER -> 1 MA,
-  // 4 OC -> 2 OC, 5 M7 -> 3 M7. Removed modes are no longer selectable.
+  // Restore clock mode: 0 SL, 1 MA, 2 OC, 3 M7. Anything else -> SL.
+  // (USR5 and older remapped 2/3/4/5 here as "legacy six-mode" values, which
+  // turned a saved OC into SL and a saved M7 into MA on every boot.)
   uint8_t savedClock = ee[EE_CLK_SRC];
-  if (savedClock == 2) savedClock = CLK_EXT;
-  else if (savedClock == 3) savedClock = CLK_INT;
-  else if (savedClock == 4) savedClock = CLK_ONLY;
-  else if (savedClock == 5) savedClock = CLK_MASTER7;
-  else if (savedClock > 5) savedClock = CLK_EXT;
+  if (savedClock > CLK_MASTER7) savedClock = CLK_EXT;
   clkSource = savedClock;
   if (ee[EE_CLK_SRC] != clkSource) EEPROM.update(EE_CLK_SRC, clkSource);
   ee[EE_CLK_SRC] = clkSource;

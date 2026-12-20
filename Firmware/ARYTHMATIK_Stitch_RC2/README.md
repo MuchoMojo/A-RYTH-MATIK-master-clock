@@ -2,7 +2,7 @@
 
 A fork of [STITCH](../ARYTHMATIK_Stitch) for the Modulove A-RYTH-MATIK that can act as a **master clock**: the CLK and RST jacks switch between inputs and outputs. It also adds a 7th track, **user pattern banks edited in a web editor**, per-track lengths (polyrhythms), GEN/MUT that learn from your patterns, reworked fills, a kick build-up and a new compact UI.
 
-> Status: the user-bank firmware (`STITCH-USR5`, 18 December 2026) compiles but has not been bench-tested yet. The earlier RC2 ran on the author's A-RYTH-MATIK (16 December 2026). Keep the official firmware at hand to go back.
+> Status: the user-bank firmware (`STITCH-USR6`, 20 December 2026) compiles but has not been bench-tested yet. The earlier RC2 ran on the author's A-RYTH-MATIK (16 December 2026). Keep the official firmware at hand to go back.
 
 ## Pattern editor (web)
 
@@ -27,7 +27,8 @@ A fork of [STITCH](../ARYTHMATIK_Stitch) for the Modulove A-RYTH-MATIK that can 
 - `PPQ` 1/2/4/8/16/24 (default 4), `PW` pulse width 1–10 ms (default 5), `RB` reset every 1–32 bars (MA), `G7L`/`G7S` track-7 gate lengths 10–500 ms.
 - With the internal clock the transport is started and stopped with **RUN** and is always stopped at power-up. In MA, RUN first sends a reset pulse and starts the clock when the pulse ends (this also follows the bootloader blinks on D13 at power-up with a clean reset).
 - After flashing, both jacks start as inputs (SL). The pin-change interrupt is masked for any jack used as an output.
-- Settings are written to EEPROM only while the transport is stopped (an EEPROM write stalls the LGT8F328P for ~46 ms).
+- Settings are written to EEPROM only while the transport is stopped (an EEPROM write stalls the LGT8F328P for ~46 ms). To keep a clock mode after power-off, stop RUN, choose the mode, then hold SAVE.
+- Up to `STITCH-USR5` a saved OC came back as SL and a saved M7 came back as MA at power-up (an old migration step rewrote the value). Fixed in `STITCH-USR6`.
 - Do not patch another module's output into a jack that is currently an output. The idle status line shows the direction: `C:I R:I EXT` or `C:O R:O STOP/RUN`.
 
 ## Patching idea: A/B groups and a switch module
@@ -82,7 +83,7 @@ Same protocol as STITCH, with `K0..3` (SL, MA, OC, M7) and `S0..4` (U1–U4, GE)
 
 | Command | Answer / effect |
 | --- | --- |
-| `V?` | `V=STITCH-USR5` (firmware version, used by the editor) |
+| `V?` | `V=STITCH-USR6` (firmware version, used by the editor) |
 | `P?` | `P=h1,h2,h3,h4,h5,h6,h7,LLLLLLL` current pattern CH1–CH7 + lengths |
 | `P=h1,...,h6[,h7[,LLLLLLL]]` | set the current pattern (CH7 and lengths optional) |
 | `Ybp?` | `Ybp=h1,...,h7,LLLLLLL` user pattern p (0–7) of bank b (0–3) |

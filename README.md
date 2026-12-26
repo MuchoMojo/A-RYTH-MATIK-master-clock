@@ -1,4 +1,10 @@
 # A-RYTH-MATIK
+
+> **About this fork (MuchoMojo):** it adds **STITCH RC2**, a Stitch firmware with CLK/RST as outputs (master clock), a 7th track and user pattern banks.
+> - **Pattern editor (web):** https://muchomojo.github.io/A-RYTH-MATIK-master-clock/ (Chrome or Edge on a computer)
+> - **Firmware and manual:** [`Firmware/ARYTHMATIK_Stitch_RC2` on the `stitch-rc2` branch](https://github.com/MuchoMojo/A-RYTH-MATIK-master-clock/tree/stitch-rc2/Firmware/ARYTHMATIK_Stitch_RC2)
+> - Proposed to Modulove in [pull request #64](https://github.com/modulove/A-RYTH-MATIK/pull/64)
+
 6CH Eurorack trigger sequencer and euclidean Rhythm Generator with SSD1306 0.96 OLED
 
 This is our take on a PCB version of the HAGIWO 6 Channel OLED sequencer.
